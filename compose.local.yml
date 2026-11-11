@@ -1,0 +1,33 @@
+# Local overrides on top of vendor/escriptorium/docker-compose.yml.
+# Run through ./es, which passes both files to docker compose.
+#
+# Upstream only publishes linux/amd64 images, so the app containers run
+# under Docker Desktop's Intel emulation on Apple Silicon. Fine for
+# correction work; slow for Kraken recognition or training.
+
+x-app: &app
+  image: registry.gitlab.com/scripta/escriptorium:${ESCRIPTORIUM_VERSION:-v26.07}
+  platform: linux/amd64
+
+services:
+  web: *app
+  channelserver: *app
+  celery-main: *app
+  celery-live: *app
+  celery-low-priority: *app
+  celery-gpu: *app
+  celery-intensive-inference: *app
+  nginx:
+    # Built locally from vendor/escriptorium/nginx, so it is native arm64.
+    image: escriptorium-local/nginx:${ESCRIPTORIUM_VERSION:-v26.07}
+    # 8080 is often taken locally (e.g. Airflow)
+    ports: !override
+      - 127.0.0.1:8090:80
+  flower:
+    # :latest is broken (python 3.15 image missing 'packaging')
+    image: docker.io/mher/flower:2.0.1
+    ports: !override
+      - 127.0.0.1:5555:5555
+  # Outgoing mail is not needed locally.
+  mail:
+    profiles: [disabled]

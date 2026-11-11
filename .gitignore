@@ -1,0 +1,9 @@
+# eScriptorium itself is downloaded by ./es setup, pinned in ESCRIPTORIUM_VERSION
+vendor/
+# Real settings and secrets
+variables.env
+.env
+# Page images, ALTO and other collection data
+data/
+.DS_Store
+__pycache__/
