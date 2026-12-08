@@ -35,7 +35,14 @@ done
 
 for x in "$src"/"${druid}"_[0-9]*.xml; do
   base=$(basename "$x" .xml)
-  sed "s#<fileName>[^<]*</fileName>#<fileName>$base.jpg</fileName>#" "$x" > "$out/alto/$base.xml"
+  # ABBYY writes Polygon POINTS as "x,y x,y"; eScriptorium's ALTO parser
+  # only reads "x y x y" and drops blocks it can't parse (with their lines).
+  sed "s#<fileName>[^<]*</fileName>#<fileName>$base.jpg</fileName>#" "$x" |
+    perl -pe 's/POINTS="([^"]*)"/($p = $1) =~ tr{,}{ }; qq{POINTS="$p"}/ge' |
+    # ABBYY lines have no ID, so a second import (e.g. as a separate
+    # ground-truth transcription) would duplicate every line instead of
+    # matching it. Give each line a stable ID.
+    perl -pe 's/<TextLine(?![^>]*\sID=)/"<TextLine ID=\"line_" . ++$n . "\""/ge' > "$out/alto/$base.xml"
 done
 rm -f "$out/alto.zip"
 (cd "$out/alto" && zip -q ../alto.zip ./*.xml)
